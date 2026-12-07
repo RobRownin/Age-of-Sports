@@ -241,9 +241,7 @@
   .inv-item-slot .item-name{ font-size:9.5px; color:var(--muted); text-align:center; line-height:1.15; padding:0 2px; font-weight:500; overflow-wrap:anywhere; max-width:100%; }
   .inv-item-slot .worn{ position:absolute; top:-6px; right:-4px; max-width:100%; background:var(--gold-grad); color:#1A1206; font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .inv-empty-hint{ font-size:12px; color:var(--muted); margin:0; }
-  .portrait-avatar{ object-fit:contain; display:block;
-    -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 54%, #000 68%, transparent 100%);
-    mask-image:radial-gradient(ellipse 62% 58% at 50% 54%, #000 68%, transparent 100%); }
+  .portrait-avatar{ object-fit:contain; display:block; } /* character images have a transparent, soft-edged background */
   .ct-name{ font-family:var(--font-display); font-weight:700; font-size:17px; }
   .ct-base{ display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
   .ct-base > div{ background:var(--surface3); border-radius:10px; padding:6px 4px; text-align:center; display:flex; flex-direction:column; }
@@ -2423,7 +2421,7 @@ function renderAttrs(entry) {
     + `<div class="attr-legend"><span><span class="lg base"></span>Base</span><span><span class="lg train"></span>Training</span><span><span class="lg gear"></span>Gear</span><span><span class="lg max"></span>Max</span><span class="note">Training −1% daily at 00:00 UTC</span></div>`;
 }
 
-const AVATAR_VERSION = 20; // increment whenever a portrait/item image changes, forces a fresh load
+const AVATAR_VERSION = 21; // increment whenever a portrait/item image changes, forces a fresh load
 
 // Character types: every athlete of a type has exactly the same base points and the same five
 // stage images (stage follows the level). More types (e.g. strength- or running-focused) can be
