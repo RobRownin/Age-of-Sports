@@ -67,7 +67,10 @@ const values = {
   'level.step': fmt(g('levelStepFP(2) - levelStepFP(1)')),
   'level.l5': g('(() => { let s = 0; for (let l = 1; l < 5; l++) s += levelStepFP(l); return s; })()').toLocaleString('en-US'),
   'level.l10': g('(() => { let s = 0; for (let l = 1; l < 10; l++) s += levelStepFP(l); return s; })()').toLocaleString('en-US'),
-  'base.min': fmt(g('BASE_RANGE.min')), 'base.max': fmt(g('BASE_RANGE.max')), 'base.total': fmt(g('BASE_TOTAL')),
+  // base points of the default character type (all athletes of a type share them)
+  'base.min': fmt(Math.min(...Object.values(g('CHARACTER_TYPES[DEFAULT_CHAR_TYPE].base')))),
+  'base.max': fmt(Math.max(...Object.values(g('CHARACTER_TYPES[DEFAULT_CHAR_TYPE].base')))),
+  'base.total': fmt(Object.values(g('CHARACTER_TYPES[DEFAULT_CHAR_TYPE].base')).reduce((s, v) => s + v, 0)),
   'train.max': fmt(g('TRAINING.MAX_FACTOR')), 'train.scale': fmt(g('TRAINING.SCALE')), 'train.decay': pct(g('TRAINING.DAILY_DECAY')),
   'item.cap': fmt(g('ITEM_BONUS_CAP')),
   'support.success': pct(support.SUPPORT_SUCCESS), 'support.brilliant': pct(support.SUPPORT_BRILLIANT),

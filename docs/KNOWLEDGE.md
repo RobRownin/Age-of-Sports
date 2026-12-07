@@ -84,7 +84,7 @@ service cloud.firestore {
 
 `users/{uid}`: `username`, `email`, `athletes[]`, `activeAthleteId`, `inventory[]` (account-wide item IDs).
 
-Athlete entry: `id` (`athlete_<ts>_<rand>`), `name` (max 20), `baseAttrs` (`{endurance, pace, strength, mental, discipline}`, set once by `ensureBaseAttrs`), `activities[]`, `week[]` (legacy aggregate, no longer displayed), `equipped` (`{clothing, equipment, supplies, slot4}` -> item id or null), `portrait` (1-4), `isFixedType` (`'athleticus'`), `manualLevel` (Athleticus only).
+Athlete entry: `id` (`athlete_<ts>_<rand>`), `name` (max 20), `charType` (character type id, default `allrounder`), `baseAttrs` (`{endurance, pace, strength, mental, discipline}`, copied from the character type by `ensureBaseAttrs`), `activities[]`, `week[]` (legacy aggregate, no longer displayed), `equipped` (`{clothing, equipment, supplies, slot4}` -> item id or null), `portrait` (legacy, unused), `isFixedType` (`'athleticus'`), `manualLevel` (Athleticus only, 1–30 to preview stages).
 
 Activity: type, km, reps, `exercises` (Strength only: `[{id, reps}]`, ids `pushups|situps|pullups|burpees|other`; `reps` = total), mins, date, `dateISO`, avgHeartRate, elevationGain, bedTime, wakeTime. Types are fixed: `run, ride, walk, row, strength, sleep`. Old Strength entries without `exercises` count as `other`.
 
@@ -95,7 +95,7 @@ Activity: type, km, reps, `exercises` (Strength only: `[{id, reps}]`, ids `pushu
 **Level** (`levelFromFP`): each level needs 100 FP more than the previous one (step = 300 + 100·(L−1); Level 2 at 300 FP, 5 at 1,800, 10 at 6,300). Athleticus keeps its manual level.
 
 **Attributes** = base + training (`computeAttrs(entry)`), keys `endurance, pace, strength, mental, discipline` (`ATTRIBUTES`):
-- Base points: assigned once per athlete in `ensureBaseAttrs`, deterministic from the athlete id (seeded PRNG) so all devices agree; stored as `baseAttrs` + `baseAttrsVersion`. Version 2: every athlete gets the same total (`BASE_TOTAL` = 150, each 22–38) in a different distribution, for a fair arena; older versions are regenerated on load.
+- Base points come from the athlete's **character type** (`CHARACTER_TYPES`): every athlete of a type has exactly the same base values. Currently one type, `allrounder` (30 in every attribute). `ensureBaseAttrs` sets `charType` (default) and copies the type's base on load, so balancing a type updates all its athletes. Future types (e.g. strength- or running-focused) only need a new entry with `base` and five `stages` images.
 - Training points: not stored, replayed from the activity history in `computeTrainingPoints` (consistent across devices, editing old activities recalculates). Each activity gives a stimulus per attribute = FP parts × weights (`TYPE_TRAINING` per activity type, `EXERCISES[].train` per exercise). Gain = (max − current) · (1 − e^(−stimulus/2000)), max = 1.5 × base, i.e. fast at first and asymptotically slower. Decay: 1 % of the training points present at each midnight 00:00 UTC (step-wise; counted as UTC day boundaries between activities and up to now), i.e. values stay constant during the day. Constants in `TRAINING`.
 - Reference: daily 50 push-ups + three 5 km runs per week, base 30 (max 45): strength training ≈ 6 after 1 week, 16 after 4, 22 after 8 weeks; after a 4-week break ≈ 17, after 8 weeks ≈ 13.
 - UI: bar shows base (muted) + training (colour) and a tick at the maximum; training points are shown with one decimal (a single session often adds < 1); after saving a new activity a toast shows the FP and training gains (`showToast`); the activity view shows the training points the activity added per attribute at the time it was done (`activityTrainingGain`: history replayed up to that moment without/with the activity).
@@ -179,10 +179,12 @@ Cache-busting: bump `AVATAR_VERSION` whenever a portrait/item image changes (URL
 
 ## Images
 
-- Portraits: `athlete-portrait.png`, `-2`, `-3`, `-4` (array `PORTRAITS`); level images `athlete-level-1..5.png` (array `LEVEL_PORTRAITS`); items `item-*.png`.
-- Portrait standard: transparent PNG, 360x520 canvas, content cropped to its bounding box, scaled with `ratio = min(360/w, 520/h)`, centered horizontally, top-aligned (y = 0), never distorted.
-- Background removal: Python with PIL and `rembg` using `new_session('u2netp')` (the default model is >1 GB and runs out of memory). First check whether the PNG already has real transparency (mode `RGBA`, corner alpha 0).
-- New portrait: create file, add to `PORTRAITS`/`LEVEL_PORTRAITS`, bump `AVATAR_VERSION`, commit. Images are created externally (no image generation available to Claude).
+- **Character images**: each character type has five stage images (`CHARACTER_TYPES[type].stages`), the stage follows the level (`STAGE_LEVELS` = 1, 5, 10, 15, 20 → Stone, Bronze, Silver, Gold, Emerald pedestal; `stageForLevel`, `portraitUrl`). All-rounder: `char-allrounder-1..5.webp` (420×704, WebP q88, ~35 KB each).
+- The images have an opaque dark background with glow effects; they are **not** cut out. `.portrait-avatar` fades the edges into the UI with a CSS radial `mask-image`.
+- The portrait is public (arena, leaderboard), so the stage reveals a coarse level band – accepted like the attribute stars.
+- Old portraits (`athlete-portrait*.png`, `athlete-level-*.png`) are no longer used by the app but kept in the repo because older challenge documents still reference them.
+- Bump `AVATAR_VERSION` whenever an image changes (URLs append `?v=`).
+- Item images: `item-*.png`; background removal (if ever needed) with PIL + `rembg` using `new_session('u2netp')` (the default model is >1 GB).
 
 ## Design
 

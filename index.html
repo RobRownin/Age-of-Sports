@@ -110,7 +110,7 @@
   .equip-slot.filled .ic{ opacity:1; font-size:30px; filter:none; }
   .hero-portrait{ position:relative; flex:1; display:flex; justify-content:center; min-width:0; }
   .hero-portrait::after{ content:''; position:absolute; bottom:2px; left:50%; transform:translateX(-50%); width:120px; height:16px; border-radius:50%; background:rgba(0,0,0,.55); filter:blur(8px); z-index:0; }
-  #athleteAvatar{ position:relative; z-index:1; width:100%; max-width:148px; }
+  #athleteAvatar{ position:relative; z-index:1; width:100%; max-width:160px; }
   #athleteAvatar img{ width:100%; height:auto; display:block; }
   .xp{ margin-top:14px; position:relative; z-index:1; }
   .xp-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
@@ -241,7 +241,21 @@
   .inv-item-slot .item-name{ font-size:9.5px; color:var(--muted); text-align:center; line-height:1.15; padding:0 2px; font-weight:500; overflow-wrap:anywhere; max-width:100%; }
   .inv-item-slot .worn{ position:absolute; top:-6px; right:-4px; max-width:100%; background:var(--gold-grad); color:#1A1206; font-size:8.5px; font-weight:700; padding:2px 6px; border-radius:999px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .inv-empty-hint{ font-size:12px; color:var(--muted); margin:0; }
-  .portrait-avatar{ object-fit:contain; display:block; }
+  .portrait-avatar{ object-fit:contain; display:block;
+    -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 54%, #000 68%, transparent 100%);
+    mask-image:radial-gradient(ellipse 62% 58% at 50% 54%, #000 68%, transparent 100%); }
+  .ct-name{ font-family:var(--font-display); font-weight:700; font-size:17px; }
+  .ct-base{ display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
+  .ct-base > div{ background:var(--surface3); border-radius:10px; padding:6px 4px; text-align:center; display:flex; flex-direction:column; }
+  .ct-base .ab{ font-size:9.5px; font-weight:700; letter-spacing:.06em; color:var(--c); }
+  .ct-base b{ font-family:var(--font-display); font-size:15px; }
+  .ct-stages{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+  .ct-stage{ display:flex; flex-direction:column; align-items:center; gap:2px; border-radius:12px; padding:4px 2px 6px; border:1px solid transparent; }
+  .ct-stage img{ width:100%; height:auto; }
+  .ct-stage span{ font-size:10.5px; font-weight:600; }
+  .ct-stage small{ font-size:9.5px; color:var(--muted); }
+  .ct-stage.current{ border-color:rgba(242,179,61,.6); background:rgba(242,179,61,.08); }
+  .ct-stage.locked img{ filter:grayscale(1) brightness(.55); }
 
   /* ===== Item picker ===== */
   .item-pick-btn{ display:flex; align-items:center; gap:14px; width:100%; text-align:left; border:1px solid var(--border); border-radius:16px; background:var(--surface2); padding:12px 14px; cursor:pointer; color:var(--text); font:inherit; margin-bottom:8px; }
@@ -263,9 +277,6 @@
   .badge{ display:inline-flex; align-items:center; font-size:10px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:999px; background:var(--surface3); color:var(--muted); white-space:nowrap; }
   .badge.gold{ background:rgba(242,179,61,.16); color:var(--gold-light); }
   .gym-attrs{ display:flex; flex-direction:column; gap:3px; }
-  .portrait-option{ padding:0; border:2px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface2); cursor:pointer; width:62px; height:86px; }
-  .portrait-option.selected{ border-color:var(--gold); box-shadow:0 0 0 3px rgba(242,179,61,.2); }
-  .portrait-option img{ width:100%; height:100%; object-fit:contain; }
 
   /* ===== Stadium ===== */
   .arena-hero{ text-align:center; padding:22px 18px; background:radial-gradient(90% 80% at 50% 0%, rgba(240,84,79,.16), transparent 65%), var(--surface); }
@@ -985,19 +996,16 @@
       </div>
 
       <div class="card" id="athleteDialogFixedNote" style="display:none;">
-        <p class="hint" style="margin:0 0 14px;text-align:left;">Athleticus is a fixed test athlete - name and portrait are locked. The portrait is tied to its level, which can be set manually here for testing.</p>
+        <p class="hint" style="margin:0 0 14px;text-align:left;">Athleticus is a fixed test athlete – its name is locked and its level can be set manually here to preview the character stages.</p>
         <div class="field" style="margin-bottom:12px;">
           <label>Level (manual, for testing)</label>
-          <input id="athleteDialogManualLevel" type="number" min="1" max="5" />
+          <input id="athleteDialogManualLevel" type="number" min="1" max="30" />
         </div>
         <p class="auth-error" id="athleteDialogLevelError" style="display:none;margin-bottom:10px;"></p>
         <button class="btn-primary" style="width:100%;" onclick="saveAthleticusLevel()">Save Level</button>
       </div>
 
-      <div class="card" id="athleteDialogPortraitSection">
-        <p class="label" style="margin-bottom:12px;">Portrait</p>
-        <div id="athleteDialogPortraitPicker" style="display:flex;gap:10px;justify-content:center;"></div>
-      </div>
+      <div class="card" id="athleteDialogTypeSection"></div>
 
       <div id="athleteDialogNameSection" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
@@ -1453,7 +1461,7 @@ function createNewAthlete() {
   const name = prompt('Name for the new athlete:');
   if (!name || !name.trim()) return;
   syncActiveAthleteIntoRoster();
-  const entry = { id: makeAthleteId(), name: name.trim().slice(0, 20), activities: [], week: EMPTY_WEEK() };
+  const entry = { id: makeAthleteId(), name: name.trim().slice(0, 20), charType: DEFAULT_CHAR_TYPE, activities: [], week: EMPTY_WEEK() };
   ensureBaseAttrs(entry);
   athletes.push(entry);
   activeAthleteId = entry.id;
@@ -1515,7 +1523,7 @@ function openAthleteDialog(id) {
   document.getElementById('athleteDialogLevel').textContent = level;
 
   document.getElementById('athleteDialogFixedNote').style.display = isFixed ? 'block' : 'none';
-  document.getElementById('athleteDialogPortraitSection').style.display = isFixed ? 'none' : 'block';
+  renderCharTypeCard(entry);
   document.getElementById('athleteDialogNameSection').style.display = isFixed ? 'none' : 'block';
   document.getElementById('athleteDialogLevelError').style.display = 'none';
 
@@ -1528,7 +1536,6 @@ function openAthleteDialog(id) {
     document.getElementById('athleteDialogNameInput').value = entry.name;
     document.getElementById('athleteDialogError').style.display = 'none';
     document.getElementById('athleteDialogSuccess').style.display = 'none';
-    renderPortraitPicker(entry);
   }
   document.getElementById('athleteDialogOverlay').classList.add('open');
 }
@@ -1540,8 +1547,8 @@ function saveAthleticusLevel() {
   errEl.style.display = 'none';
 
   const val = parseInt(document.getElementById('athleteDialogManualLevel').value, 10);
-  if (isNaN(val) || val < 1 || val > 5) {
-    errEl.textContent = 'Please enter a level between 1 and 5.';
+  if (isNaN(val) || val < 1 || val > 30) {
+    errEl.textContent = 'Please enter a level between 1 and 30.';
     errEl.style.display = 'block';
     return;
   }
@@ -1550,33 +1557,28 @@ function saveAthleticusLevel() {
   persist();
   document.getElementById('athleteDialogLevel').textContent = val;
   document.getElementById('athleteDialogAvatar').innerHTML = `<img class="portrait-avatar" src="${portraitUrl(entry)}" width="65" height="90" alt="Athlete" />`;
+  renderCharTypeCard(entry);
   renderGymnasiumList();
   if (entry.id === activeAthleteId) renderAthleteAndHero();
 }
 
-function renderPortraitPicker(entry) {
-  const el = document.getElementById('athleteDialogPortraitPicker');
+// Character type of an athlete: fixed base points and the five stages with their level thresholds
+function renderCharTypeCard(entry) {
+  const el = document.getElementById('athleteDialogTypeSection');
   if (!el) return;
-  const current = entry.portrait || 1;
-  el.innerHTML = PORTRAITS.map((file, i) => {
-    const num = i + 1;
-    const isSelected = num === current;
-    return `
-    <button class="portrait-option ${isSelected ? 'selected' : ''}" onclick="selectAthleteDialogPortrait(${num})">
-      <img src="${file}?v=${AVATAR_VERSION}" alt="Portrait ${num}" />
-    </button>`;
-  }).join('');
-}
-
-function selectAthleteDialogPortrait(num) {
-  const entry = athletes.find((a) => a.id === dialogAthleteId);
-  if (!entry) return;
-  entry.portrait = num;
-  document.getElementById('athleteDialogAvatar').innerHTML = `<img class="portrait-avatar" src="${portraitUrl(entry)}" width="65" height="90" alt="Athlete" />`;
-  renderPortraitPicker(entry);
-  persist();
-  renderGymnasiumList();
-  if (entry.id === activeAthleteId) renderAthleteAndHero();
+  const type = charType(entry);
+  const stage = stageForLevel(athleteLevel(entry));
+  el.innerHTML = `
+    <p class="label" style="margin-bottom:6px;">Character type</p>
+    <div class="ct-name">${type.name}</div>
+    <p class="hint" style="text-align:left;margin:2px 0 12px;">${type.desc}</p>
+    <div class="ct-base">${ATTRIBUTES.map((at) => `<div class="${attrClass(at.name)}"><span class="ab">${ATTR_ABBR[at.key]}</span><b>${type.base[at.key]}</b></div>`).join('')}</div>
+    <p class="label" style="margin:16px 0 8px;">Stages</p>
+    <div class="ct-stages">${type.stages.map((file, i) => `
+      <div class="ct-stage ${i + 1 === stage ? 'current' : ''} ${i + 1 > stage ? 'locked' : ''}">
+        <img class="portrait-avatar" src="${file}?v=${AVATAR_VERSION}" alt="${STAGE_NAMES[i]}" />
+        <span>${STAGE_NAMES[i]}</span><small>Lv ${STAGE_LEVELS[i]}+</small>
+      </div>`).join('')}</div>`;
 }
 
 function closeAthleteDialog() {
@@ -1654,7 +1656,6 @@ const ATTRIBUTES = [
 //   max   = base * MAX_FACTOR                               -> higher base, higher potential
 //   decay = DAILY_DECAY of the training points present at each midnight (00:00 UTC)
 const TRAINING = { MAX_FACTOR: 1.5, SCALE: 2000, DAILY_DECAY: 0.01 };
-const BASE_RANGE = { min: 22, max: 38 };
 const DAY_MS = 86400000;
 
 function exerciseFP(ex) {
@@ -1727,27 +1728,18 @@ function seededRandom(seedStr) {
   };
 }
 
-// Assigns base points once (stored on the athlete). Returns true if something was added.
-// Assigns base points once (stored on the athlete). Every athlete gets the same total
-// (BASE_TOTAL) in a different distribution, so the arena stays fair. Returns true if changed.
-const BASE_TOTAL = 150;
-const BASE_ATTRS_VERSION = 2;
+// Base points come from the athlete's character type: everyone of a type has the same values.
+// Stored on the athlete (for older data and the arena), refreshed from the type on load.
+// Returns true if something changed.
 function ensureBaseAttrs(entry) {
-  if (entry.baseAttrsVersion === BASE_ATTRS_VERSION && entry.baseAttrs
-      && ATTRIBUTES.every((at) => typeof entry.baseAttrs[at.key] === 'number')) return false;
-  const rand = seededRandom(entry.id || entry.name || 'athlete');
-  const vals = ATTRIBUTES.map(() => BASE_RANGE.min + Math.floor(rand() * (BASE_RANGE.max - BASE_RANGE.min + 1)));
-  // nudge random attributes up/down by 1 until the total matches, staying inside the range
-  let sum = vals.reduce((s, v) => s + v, 0), guard = 0;
-  while (sum !== BASE_TOTAL && guard++ < 1000) {
-    const i = Math.floor(rand() * vals.length);
-    if (sum < BASE_TOTAL && vals[i] < BASE_RANGE.max) { vals[i]++; sum++; }
-    else if (sum > BASE_TOTAL && vals[i] > BASE_RANGE.min) { vals[i]--; sum--; }
+  let changed = false;
+  if (!entry.charType || !CHARACTER_TYPES[entry.charType]) { entry.charType = DEFAULT_CHAR_TYPE; changed = true; }
+  const base = CHARACTER_TYPES[entry.charType].base;
+  if (!entry.baseAttrs || ATTRIBUTES.some((at) => entry.baseAttrs[at.key] !== base[at.key])) {
+    entry.baseAttrs = { ...base };
+    changed = true;
   }
-  entry.baseAttrs = {};
-  ATTRIBUTES.forEach((at, i) => { entry.baseAttrs[at.key] = vals[i]; });
-  entry.baseAttrsVersion = BASE_ATTRS_VERSION;
-  return true;
+  return changed;
 }
 
 // Replays the activity history: training points rise with each activity and decay over time.
@@ -2431,11 +2423,33 @@ function renderAttrs(entry) {
     + `<div class="attr-legend"><span><span class="lg base"></span>Base</span><span><span class="lg train"></span>Training</span><span><span class="lg gear"></span>Gear</span><span><span class="lg max"></span>Max</span><span class="note">Training −1% daily at 00:00 UTC</span></div>`;
 }
 
-const AVATAR_VERSION = 19; // increment whenever a portrait/item image changes, forces a fresh load
-const PORTRAITS = ['athlete-portrait.png', 'athlete-portrait-2.png', 'athlete-portrait-3.png', 'athlete-portrait-4.png'];
-// Level-gebundene Portraits für den festen Testathleten "Athleticus" - sein Bild hängt
-// automatisch vom (aktuell noch manuell gesetzten) Level ab, statt frei wählbar zu sein.
-const LEVEL_PORTRAITS = ['athlete-level-1.png', 'athlete-level-2.png', 'athlete-level-3.png', 'athlete-level-4.png', 'athlete-level-5.png'];
+const AVATAR_VERSION = 20; // increment whenever a portrait/item image changes, forces a fresh load
+
+// Character types: every athlete of a type has exactly the same base points and the same five
+// stage images (stage follows the level). More types (e.g. strength- or running-focused) can be
+// added here later; for now there is one all-round type.
+const CHARACTER_TYPES = {
+  allrounder: {
+    name: 'All-rounder',
+    desc: 'A balanced athlete, equally ready for every discipline.',
+    base: { endurance: 30, pace: 30, strength: 30, mental: 30, discipline: 30 },
+    stages: ['char-allrounder-1.webp', 'char-allrounder-2.webp', 'char-allrounder-3.webp', 'char-allrounder-4.webp', 'char-allrounder-5.webp'],
+  },
+};
+const DEFAULT_CHAR_TYPE = 'allrounder';
+// Minimum level for stage 1-5 (stone, bronze, silver, gold, emerald pedestal)
+const STAGE_LEVELS = [1, 5, 10, 15, 20];
+const STAGE_NAMES = ['Stone', 'Bronze', 'Silver', 'Gold', 'Emerald'];
+
+function charType(entry) {
+  return CHARACTER_TYPES[(entry && entry.charType) || DEFAULT_CHAR_TYPE] || CHARACTER_TYPES[DEFAULT_CHAR_TYPE];
+}
+
+function stageForLevel(level) {
+  let stage = 1;
+  STAGE_LEVELS.forEach((min, i) => { if (level >= min) stage = i + 1; });
+  return stage;
+}
 
 // Liefert das aktuelle Level eines Athleten - normalerweise aus den Kilometern berechnet,
 // außer es wurde ein manuelles Level gesetzt (aktuell nur für Athleticus zum Testen).
@@ -2445,14 +2459,10 @@ function athleteLevel(entry) {
   return levelFromFP(totalFP(entry.activities)).level;
 }
 
+// The athlete's image: its character type at the stage of its current level
 function portraitUrl(entry) {
-  if (entry && entry.isFixedType === 'athleticus') {
-    const lvl = Math.min(Math.max(athleteLevel(entry), 1), 5);
-    return `${LEVEL_PORTRAITS[lvl - 1]}?v=${AVATAR_VERSION}`;
-  }
-  const idx = entry && entry.portrait ? entry.portrait - 1 : 0;
-  const file = PORTRAITS[idx] || PORTRAITS[0];
-  return `${file}?v=${AVATAR_VERSION}`;
+  const type = charType(entry);
+  return `${type.stages[stageForLevel(athleteLevel(entry)) - 1]}?v=${AVATAR_VERSION}`;
 }
 
 // Legt beim ersten Laden einmalig den festen Test-Athleten "Athleticus" an (Name/Portrait
@@ -2463,6 +2473,7 @@ function ensureAthleticus() {
     id: makeAthleteId(),
     name: 'Athleticus',
     isFixedType: 'athleticus',
+    charType: DEFAULT_CHAR_TYPE,
     manualLevel: 1,
     activities: [],
     week: EMPTY_WEEK(),
